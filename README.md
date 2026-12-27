@@ -142,7 +142,7 @@ Cargo features: `parallel` (compress chunks on all cores), `bzip2`, `lzfse` and 
 
 ## How images are built
 
-The builder assigns catalog node IDs, sorts catalog keys with Apple's `FastUnicodeCompare` case-folding table (or binary order for HFSX), and packs the catalog, extents and attributes B-trees. It then places every file contiguously, so no file needs overflow extents. The result is a sparse virtual disk where file contents point back at the source files, so a multi-gigabyte image never sits in memory. The UDIF writer streams that disk in 1 MiB chunks, compresses them in parallel, stores all-zero chunks as zero-fill entries, and writes the `blkx` property list and `koly` trailer with CRC-32 checksums.
+The builder assigns catalog node IDs, sorts catalog keys in HFS+'s case-insensitive order (or binary order for HFSX), and packs the catalog, extents and attributes B-trees. It then places every file contiguously, so no file needs overflow extents. The result is a sparse virtual disk where file contents point back at the source files, so a multi-gigabyte image never sits in memory. The UDIF writer streams that disk in 1 MiB chunks, compresses them in parallel, stores all-zero chunks as zero-fill entries, and writes the `blkx` property list and `koly` trailer with CRC-32 checksums.
 
 ## Testing
 
@@ -158,5 +158,3 @@ The builder assigns catalog node IDs, sorts catalog keys with Apple's `FastUnico
 ## License
 
 MIT or Apache-2.0, at your option.
-
-The HFS+ case-folding tables in `crates/dmgr/src/hfs/case_table.rs` are data from Apple's open-source HFS implementation (APSL 2.0).

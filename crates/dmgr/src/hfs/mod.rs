@@ -4,7 +4,6 @@
 
 pub mod btree;
 pub mod builder;
-mod case_table;
 pub mod check;
 pub mod format;
 pub mod reader;

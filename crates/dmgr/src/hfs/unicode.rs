@@ -9,7 +9,6 @@ use std::cmp::Ordering;
 
 use unicode_normalization::UnicodeNormalization;
 
-use super::case_table::{LATIN_CASE_FOLD, LOWER_CASE_TABLE};
 use crate::error::{Result, invalid};
 
 /// Maximum length of an HFS+ name in UTF-16 code units.
@@ -74,16 +73,65 @@ pub fn from_hfs_name(units: &[u16]) -> String {
     String::from_utf16_lossy(&swapped)
 }
 
+/// Folds one UTF-16 code unit the way HFS+ catalog ordering does. Zero means the
+/// unit is ignored.
+///
+/// The mapping is the simple lowercase mapping of Unicode 2.0, without
+/// characters that have a canonical decomposition (names are stored decomposed)
+/// and without the circled letters. It is part of the disk format, so it must
+/// not follow later Unicode versions.
 #[inline]
 fn fold(c: u16) -> u16 {
-    if c < 0x100 {
-        return LATIN_CASE_FOLD[c as usize];
+    if (0x61..0xC0).contains(&c) {
+        return c;
     }
-    let idx = LOWER_CASE_TABLE[(c >> 8) as usize];
-    if idx == 0 {
-        c
-    } else {
-        LOWER_CASE_TABLE[idx as usize + (c & 0xFF) as usize]
+    match c {
+        // NUL sorts last.
+        0 => 0xFFFF,
+        // Ignored: joiners, directional marks and the byte order mark.
+        0x200C..=0x200F | 0x202A..=0x202E | 0x206A..=0x206F | 0xFEFF => 0,
+
+        // Latin
+        0x41..=0x5A | 0xC6 | 0xD0 | 0xD8 | 0xDE => c + 32,
+        0x0110 | 0x0126 | 0x0132 | 0x013F | 0x0141 | 0x014A | 0x0152 | 0x0166 => c + 1,
+        0x0182 | 0x0184 | 0x0187 | 0x018B | 0x0191 | 0x0198 | 0x01A2 | 0x01A4 => c + 1,
+        0x01A7 | 0x01AC | 0x01B3 | 0x01B5 | 0x01B8 | 0x01BC | 0x01E4 => c + 1,
+        0x0181 => 0x0253,
+        0x0186 => 0x0254,
+        0x0189 | 0x018A | 0x0193 => c + 205,
+        0x018E => 0x01DD,
+        0x018F => 0x0259,
+        0x0190 => 0x025B,
+        0x0194 => 0x0263,
+        0x0196 | 0x019C => c + 211,
+        0x0197 => 0x0268,
+        0x019D => 0x0272,
+        0x019F => 0x0275,
+        0x01A9 | 0x01AE => c + 218,
+        0x01B1 | 0x01B2 => c + 217,
+        0x01B7 => 0x0292,
+        // Digraphs: upper case and title case both fold to lower case.
+        0x01C4 | 0x01C7 | 0x01CA | 0x01F1 => c + 2,
+        0x01C5 | 0x01C8 | 0x01CB | 0x01F2 => c + 1,
+
+        // Greek and Coptic
+        0x0391..=0x03A1 | 0x03A3..=0x03A9 => c + 32,
+        0x03E2..=0x03EE if c.is_multiple_of(2) => c + 1,
+
+        // Cyrillic
+        0x0403 | 0x0407 | 0x040C..=0x040E | 0x0419 => c,
+        0x0402..=0x040F => c + 80,
+        0x0410..=0x042F => c + 32,
+        0x0460..=0x0474 | 0x0478..=0x0480 | 0x0490..=0x04BE if c.is_multiple_of(2) => c + 1,
+        0x04C3 | 0x04C7 | 0x04CB => c + 1,
+
+        // Armenian and Georgian
+        0x0531..=0x0556 | 0x10A0..=0x10C5 => c + 48,
+        // Roman numerals
+        0x2160..=0x216F => c + 16,
+        // Fullwidth Latin
+        0xFF21..=0xFF3A => c + 32,
+        _ => c,
     }
 }
 
@@ -138,6 +186,15 @@ mod tests {
         // 'B' folds to 'b' (0x62) which is > '_' (0x5F).
         assert_eq!(fast_unicode_compare(&u("_"), &u("B")), Ordering::Less);
         assert_eq!(binary_compare(&u("_"), &u("B")), Ordering::Greater);
+    }
+
+    /// The folding is part of the disk format. This checksum covers all 65536
+    /// code units, and macOS accepts the resulting order (`fsck_hfs` in
+    /// `scripts/conformance.sh`), so any change here breaks volumes.
+    #[test]
+    fn folding_never_changes() {
+        let bytes: Vec<u8> = (0..=u16::MAX).flat_map(|c| fold(c).to_le_bytes()).collect();
+        assert_eq!(crc32fast::hash(&bytes), 0xCE7A_8C53);
     }
 
     #[test]
