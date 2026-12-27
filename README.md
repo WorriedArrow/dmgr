@@ -13,7 +13,7 @@ dmgr writes UDIF images that contain an HFS+ volume inside a GUID partition tabl
 ## Install
 
 ```sh
-cargo install --locked --git https://github.com/worriedarrow/dmgr dmgr-cli
+cargo install --locked dmgr-cli
 ```
 
 Tagged versions also get prebuilt binaries for Linux, macOS and Windows (x86_64 and arm64) on the [releases page](https://github.com/worriedarrow/dmgr/releases).
