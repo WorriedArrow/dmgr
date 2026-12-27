@@ -13,7 +13,7 @@ dmgr writes UDIF images that contain an HFS+ volume inside a GUID partition tabl
 ## Install
 
 ```sh
-cargo install --locked --git https://github.com/worriedarrow/dmgr dmgr-cli
+cargo install --locked dmgr-cli
 ```
 
 Tagged versions also get prebuilt binaries for Linux, macOS and Windows (x86_64 and arm64) on the [releases page](https://github.com/worriedarrow/dmgr/releases).
@@ -157,6 +157,6 @@ The builder assigns catalog node IDs, sorts catalog keys with Apple's `FastUnico
 
 ## License
 
-MIT or Apache-2.0, at your option.
+dmgr's own code is MIT or Apache-2.0, at your option.
 
-The HFS+ case-folding tables in `crates/dmgr/src/hfs/case_table.rs` are data from Apple's open-source HFS implementation (APSL 2.0).
+The HFS+ case-folding tables in `crates/dmgr/src/hfs/case_table.rs` are data from Apple's open-source HFS implementation and stay under the Apple Public Source License 2.0 ([`LICENSE-APSL`](https://github.com/worriedarrow/dmgr/blob/main/LICENSE-APSL)). The library and the `dmgr` binary both include them.
