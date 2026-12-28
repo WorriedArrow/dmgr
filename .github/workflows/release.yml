@@ -39,7 +39,8 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          name="dmgr-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          # cargo-binstall finds this name (archive and folder) from the package name.
+          name="dmgr-cli-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
           cp README.md LICENSE-MIT LICENSE-APACHE "$name/"
           if [[ "${{ matrix.target }}" == *windows* ]]; then
